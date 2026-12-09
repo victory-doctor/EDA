@@ -1,0 +1,15 @@
+/target
+
+# 编译产物
+*.exe
+*.pdb
+
+# 编辑器
+.vscode/
+.idea/
+
+# 运行时产生的中间文件
+*.fch
+*.fchk
+*.gjf
+*.log
