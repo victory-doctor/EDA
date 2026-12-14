@@ -1,5 +1,5 @@
 //12.6开写 这里没有任何算法，仅仅只是个“把人的输入翻译成程序能懂的东西”的配置文件
-use std::path::Path
+use std::path::Path;
 #[derive(Debug, Clone, )]
 pub struct Config {
     pub xyz:String,       //分子几何
@@ -15,7 +15,7 @@ pub struct Config {
 }
 impl Default for Config {
     fn default() -> Self {
-        self{
+        Self {
             xyz: "system.xyz".into(),
             fragment: "fragment.txt".into(),
             functional: "b3lyp".into(),

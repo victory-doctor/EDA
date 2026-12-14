@@ -15,17 +15,16 @@ pub struct Energies {
     pub e_ne: f64,            //核-电子吸引势能
     pub e_j: f64,             //电子-电子库伦势能
     pub e_x_hf: f64,          //HF交换能
-    pub e_x_dft: f64,         //DFT交换能
-    pub e_c_dft: f64,         //DFT相关能
+    pub e_xc: f64,         //DFT交换能相关
     pub e_nn: f64,            //核-核排斥能
 }
 //总能量计算 （见公式2）
 impl Energies {
     pub fn total(&self) -> f64 {
-        self.e_kin + self.e_ne + self.e_j + self.e_x_hf + self.e_x_dft + self.e_c_dft + self.e_nn
+        self.e_kin + self.e_ne + self.e_j + self.e_x_hf + self.e_xc + self.e_nn
     }
-    pub fn e_xc(&self) -> f64 {
-        self.e_x_dft + self.e_c_dft + self.e_x_hf
+    pub fn e_xc_all(&self) -> f64 {
+        self.e_xc + self.e_x_hf
     }
 }
 // 格点上的密度与交换相关势
@@ -141,7 +140,7 @@ fn solve(fmat: &Array2<f64>, smat: &Array2<f64>, sub: Option<&[usize]>) -> (Vec<
     }
 }
 //子空间结果再返回全空间
-fn expand_coef(
+fn expand_coefs(
     cmat:&Array2<f64>,    //上面计算的轨道系数
     nocc:usize,           //占据轨道数
     sub:Option<&[usize]>, //子空间索引
@@ -166,13 +165,32 @@ fn density(cmat: &Array2<f64>, nocc: usize, sub: Option<&[usize]>, nato: usize) 
     let full = expand_coefs(cmat, nocc, sub, nato);
     full.dot(&full.t()) * 2.0
 }
-//SCF迭代求解器
-pub struct Scf {
-    pub rks: &RKS,          //闭壳层RKS
-    pub niter: usize,       //迭代次数
-    pub conv: f64,          //收敛容差
-    pub ecut: f64,          //截断能
-    pub ecut_xc: f64,       //xc截断能
+// SCF 收敛后返回的东西
+pub struct ScfResult {
+    pub cocc: Array2<f64>,   // 全空间占据轨道系数 (nato, nocc)
+    pub dmat: Array2<f64>,   // 收敛密度矩阵
+    pub eps: Vec<f64>,       // 轨道能量
+    pub ele_eng: f64,        // 电子能量
+    pub converged: bool,
+    pub niter: usize,
+    pub delta: f64,
+}
+/// Löwdin（对称）正交化：G = CᵀSC，C' = C·G^(-1/2)
+pub fn lowdin_orthogonalize(cocc: &Array2<f64>, smat: &Array2<f64>) -> Array2<f64> {
+    let g = cocc.t().dot(smat).dot(cocc);
+    let (lam, u) = maths::eigh(&g);
+    let mut ginv = Array2::<f64>::zeros((lam.len(), lam.len()));
+    for i in 0..lam.len() {
+        if lam[i].abs() > 1.0e-10 {          // 近线性相关的方向直接丢弃
+            ginv[(i, i)] = 1.0 / lam[i].sqrt();
+        }
+    }
+    cocc.dot(&u).dot(&ginv).dot(&u.t())      // C·U·Λ^(-1/2)·Uᵀ
+}
+
+/// 由全空间占据轨道构造闭壳层密度矩阵 D = 2CCᵀ
+pub fn density_from_coefs(cocc: &Array2<f64>) -> Array2<f64> {
+    cocc.dot(&cocc.t()) * 2.0
 }
 //运行RKS-SCF   整个scf核心东西
 #[allow(clippy::too_many_arguments)]//这里允许过多的函数参数
