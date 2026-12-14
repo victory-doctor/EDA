@@ -15,4 +15,3 @@ pub fn resolve(name: &str) -> Result<(XcFunc, f64), String> { //这里输出一�
 }
 //12.7日完成
 //format! 把各种变量和文字，拼成一段全新的字符串。
-//
