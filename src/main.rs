@@ -4,9 +4,9 @@ use eda::{run_eda, Config};
 use eda::scf::HARTREE2KCAL;
 fn usage() {           //cargo run 打印使用教程
     println!(
-        r#"sobEDA 第一版（只到总相互作用能，不含色散）
+        r#"EDA 第一版（只到总相互作用能，不含色散）
 用法:
-  eda-first <system.xyz> <fragment.txt> [选项]
+  cargo run --release-- <system.xyz> <fragment.txt> [选项]
 
 选项:
   -f, --functional <名>    泛函:b3lyp(默认)/blyp/bp86/pbe/pbe0/svwn5
@@ -19,7 +19,7 @@ fn usage() {           //cargo run 打印使用教程
   -v, --verbose           打印 SCF 迭代过程
   -h, --help              显示本帮助
 示例:
-  eda-first examples/H2O-NH3/system.xyz examples/H2O-NH3/fragment.txt -b "6-311+g(2d,p)" --cp
+  cargo run --release-- examples/H2O-NH3/system.xyz examples/H2O-NH3/fragment.txt -b "6-311+g(2d,p)" --cp
 "#
     );
 }
@@ -139,8 +139,6 @@ fn print_report(r: &eda::eda::EdaResult) { //下面打印信息就不注释了�
     println!("   总相互作用  ΔE_int  = {:>10.2}", k(r.e_int));
     println!();
     println!(" 注意：本版未加 D3 色散,ΔE_int 比完整 sobEDA 偏正（少掉 E_dc 这一项）");
-    println!("       基准算例 H₂O···NH₃:本版 -6.33,完整版 -7.17,差值 -0.84 即 E_dc");
-    println!("  可以看examples,文章算的数据对比");
     println!("==================================================================================================================");
 }
 //12.14完成，完成时很多bug，用AI-dsh修复了下，过程见dsh聊天记录。
